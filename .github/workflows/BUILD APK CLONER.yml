@@ -47,17 +47,26 @@ jobs:
         if: ${{ env.KEYSTORE_BASE64 != '' }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          # Buang karakter baris baru yang sering ikut tertempel saat mengisi secret.
+          KS_PASS="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '\r\n')"
+          K_ALIAS="$(printf '%s' "$KEY_ALIAS" | tr -d '\r\n')"
+          # Kalau KEY_PASSWORD kosong, pakai KEYSTORE_PASSWORD (umum untuk keystore PKCS12).
+          K_PASS="$(printf '%s' "${KEY_PASSWORD:-$KEYSTORE_PASSWORD}" | tr -d '\r\n')"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KS_PASS" -alias "$K_ALIAS" > /dev/null 2>&1; then
+            echo "::error::Keystore tidak bisa dibuka. Periksa secret KEYSTORE_BASE64, KEYSTORE_PASSWORD, dan KEY_ALIAS."
+            exit 1
+          fi
           {
             echo "SIGN_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
-            echo "SIGN_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
-            echo "SIGN_KEY_ALIAS=$KEY_ALIAS"
-            echo "SIGN_KEY_PASSWORD=$KEY_PASSWORD"
+            echo "SIGN_KEYSTORE_PASSWORD=$KS_PASS"
+            echo "SIGN_KEY_ALIAS=$K_ALIAS"
+            echo "SIGN_KEY_PASSWORD=$K_PASS"
           } >> "$GITHUB_ENV"
       - name: Build
         working-directory: ${{ env.PROJECT_DIR }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          ./gradlew assembleDebug --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: Cloner-APK
