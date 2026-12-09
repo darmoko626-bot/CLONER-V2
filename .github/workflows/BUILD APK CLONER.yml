@@ -1,0 +1,53 @@
+name: Build Cloner APK
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: build-cloner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Context "secrets" tidak boleh dipakai di "if:" level step, jadi dipetakan ke env dulu.
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - name: Pasang SDK & NDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;29.0.13846066"
+      - name: Siapkan keystore rilis
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "SIGN_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore"
+            echo "SIGN_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "SIGN_KEY_ALIAS=$KEY_ALIAS"
+            echo "SIGN_KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cloner-APK
+          path: "**/build/outputs/apk/**/*.apk"
+          if-no-files-found: error
