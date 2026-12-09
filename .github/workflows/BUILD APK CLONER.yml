@@ -20,11 +20,22 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: actions/setup-java@v4
+      - name: Cari folder proyek
+        run: |
+          GRADLEW=$(find . -maxdepth 3 -name gradlew -not -path '*/node_modules/*' | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "::error::File gradlew tidak ditemukan di repo. Pastikan seluruh isi proyek (build.gradle, settings.gradle, gradlew, Bcore, app, dll.) sudah di-commit, bukan hanya workflow atau file zip."
+            echo "Isi repo saat ini:"
+            ls -la
+            exit 1
+          fi
+          DIR=$(dirname "$GRADLEW")
+          echo "Folder proyek: $DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
       - uses: android-actions/setup-android@v3
         with:
           packages: ''
@@ -43,6 +54,7 @@ jobs:
             echo "SIGN_KEY_PASSWORD=$KEY_PASSWORD"
           } >> "$GITHUB_ENV"
       - name: Build
+        working-directory: ${{ env.PROJECT_DIR }}
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
