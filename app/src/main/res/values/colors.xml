@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#0F766E</color>
+    <color name="primary_dark">#0A4F4A</color>
+    <color name="primary_light">#2BB3A6</color>
+    <color name="accent">#ffffff</color>
+    <color name="primary_text">#12201F</color>
+    <color name="secondary_text">#5B6B69</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="bg_window">#F1F5F4</color>
+    <color name="card_stroke">#DCE5E3</color>
+    <color name="icon_backdrop">#EAF1F0</color>
+    <color name="ripple_primary">#1F0F766E</color>
+</resources>
